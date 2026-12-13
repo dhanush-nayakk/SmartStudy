@@ -1,87 +1,85 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Plus, MessageSquare } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import AnswerCount from '../components/AnswerCount';
+
+const formatDate = (d) =>
+    new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 const DiscussionBoard = () => {
     const [discussions, setDiscussions] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         const fetchDiscussions = async () => {
             try {
                 const res = await axios.get(`${import.meta.env.VITE_BACKENDURL}/api/discussions`);
                 setDiscussions(res.data);
-                setLoading(false);
             } catch (err) {
                 console.error(err);
+                setError(true);
+            } finally {
                 setLoading(false);
             }
         };
-
         fetchDiscussions();
     }, []);
 
-    if (loading) {
-        return <div className="text-center py-10">Loading discussions...</div>;
-    }
-
     return (
-        <div>
-            <div className="flex justify-between items-center mb-8">
+        <div className="max-w-3xl mx-auto pb-20">
+            <div className="flex flex-wrap justify-between items-end gap-4 mb-8">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Discussion Board</h1>
-                    <p className="text-gray-500">Ask questions, share knowledge, and collaborate.</p>
+                    <h1 className="page-title">Discussions</h1>
+                    <p className="page-lede">Questions from students, answered by students.</p>
                 </div>
-                <Link
-                    to="/discussions/ask"
-                    className="btn-primary flex items-center gap-2"
-                >
-                    <Plus className="w-5 h-5" />
-                    Ask Question
+                <Link to="/discussions/ask" className="btn-primary">
+                    <Plus className="w-4 h-4" />
+                    Ask a question
                 </Link>
             </div>
 
-            <div className="space-y-4">
-                {discussions.map((discussion) => (
-                    <Link
-                        key={discussion._id}
-                        to={`/discussions/${discussion._id}`}
-                        className="block bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
-                    >
-                        <div className="flex items-start justify-between">
-                            <div>
-                                <h3 className="text-xl font-bold text-gray-900 mb-2">{discussion.title}</h3>
-                                <div className="flex gap-2 mb-3">
-                                    {discussion.tags.map((tag, index) => (
-                                        <span key={index} className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-md">
-                                            #{tag}
-                                        </span>
-                                    ))}
+            {loading ? (
+                <p className="status-text" role="status">Loading discussions…</p>
+            ) : error ? (
+                <div className="sheet px-6 py-12 text-center">
+                    <p>Couldn’t load discussions. Check your connection and refresh the page.</p>
+                </div>
+            ) : discussions.length === 0 ? (
+                <div className="sheet px-6 py-14 text-center">
+                    <p className="max-w-sm mx-auto">No questions yet. If something from class didn’t make sense, ask it here.</p>
+                    <Link to="/discussions/ask" className="btn-primary mt-5">Ask a question</Link>
+                </div>
+            ) : (
+                <ul className="sheet divide-y divide-line">
+                    {discussions.map((discussion) => (
+                        <li key={discussion._id}>
+                            <Link
+                                to={`/discussions/${discussion._id}`}
+                                className="group flex items-start gap-4 sm:gap-5 px-4 sm:px-6 py-5 hover:bg-paper/70 transition-colors"
+                            >
+                                <AnswerCount count={discussion.answers.length} />
+                                <div className="min-w-0 flex-1">
+                                    <h2 className="font-display font-semibold text-xl text-ink group-hover:text-pen group-hover:underline underline-offset-4 decoration-1">
+                                        {discussion.title}
+                                    </h2>
+                                    <p className="mt-1 text-sm text-ink-soft">
+                                        Asked by <span className="font-semibold text-ink">{discussion.author ? discussion.author.name : 'Unknown student'}</span> on {formatDate(discussion.createdAt)}
+                                    </p>
+                                    {discussion.tags.length > 0 && (
+                                        <div className="flex flex-wrap gap-2 mt-3">
+                                            {discussion.tags.map((tag, index) => (
+                                                <span key={index} className="tag">{tag}</span>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-500">
-                                    <span className="font-medium text-gray-700">
-                                        {discussion.author ? discussion.author.name : 'Unknown'}
-                                    </span>
-                                    <span>•</span>
-                                    <span>{new Date(discussion.createdAt).toLocaleDateString()}</span>
-                                </div>
-                            </div>
-                            <div className="flex flex-col items-center justify-center bg-gray-50 px-4 py-2 rounded-lg">
-                                <MessageSquare className="w-5 h-5 text-gray-400 mb-1" />
-                                <span className="font-bold text-gray-700">{discussion.answers.length}</span>
-                                <span className="text-xs text-gray-500">Answers</span>
-                            </div>
-                        </div>
-                    </Link>
-                ))}
-
-                {discussions.length === 0 && (
-                    <div className="text-center py-20 bg-white rounded-lg border border-dashed border-gray-300">
-                        <p className="text-gray-500">No discussions yet. Start the conversation!</p>
-                    </div>
-                )}
-            </div>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 };

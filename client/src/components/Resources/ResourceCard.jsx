@@ -1,163 +1,130 @@
 import React, { useState, useContext } from 'react';
-import { ExternalLink, ThumbsUp, User } from 'lucide-react';
+import { FileText, Download, Bookmark, Lightbulb, Loader2 } from 'lucide-react';
 import axios from 'axios';
+import toast from 'react-hot-toast';
 import AuthContext from '../../context/AuthContext';
-console.log("ResourceCard file loaded");
 
-
+const formatDate = (d) =>
+    new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 const ResourceCard = ({ resource }) => {
-    console.log("originalFileName from DB:", resource.originalFileName);
     const { user } = useContext(AuthContext);
     const [likes, setLikes] = useState(resource.likes || []);
-
-
-    console.log("Original file name:", resource.originalFileName);
-
-
-
-
-    // Check if saved. user.savedResources might be undefined initially.
     const [isSaved, setIsSaved] = useState(user?.savedResources?.includes(resource._id) || false);
+    const [downloading, setDownloading] = useState(false);
 
     const isLiked = user && likes.includes(user._id);
+    const author = resource.createdBy;
 
     const handleLike = async () => {
         if (!user) return;
-
-        // Optimistic UI update
-        let newLikes;
-        if (isLiked) {
-            newLikes = likes.filter(id => id !== user._id);
-        } else {
-            newLikes = [...likes, user._id];
-        }
+        const newLikes = isLiked ? likes.filter((id) => id !== user._id) : [...likes, user._id];
         setLikes(newLikes);
-
         try {
             await axios.put(`${import.meta.env.VITE_BACKENDURL}/api/resources/like/${resource._id}`);
         } catch (err) {
             console.error(err);
-            setLikes(resource.likes); // Revert on error
+            setLikes(resource.likes);
         }
     };
 
-
-
     const handleSave = async () => {
         if (!user) return;
-
-        setIsSaved(!isSaved);
+        const next = !isSaved;
+        setIsSaved(next);
         try {
             await axios.put(`${import.meta.env.VITE_BACKENDURL}/api/auth/save/${resource._id}`);
         } catch (err) {
             console.error(err);
-            setIsSaved(!isSaved);
+            setIsSaved(!next);
         }
     };
 
-
     const downloadFile = async () => {
-  const res = await axios.get(
-    `${import.meta.env.VITE_BACKENDURL}/api/resources/download/${resource._id}`,
-    {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`
-      },
-      responseType: "blob"
-    }
-  );
-
-  const url = window.URL.createObjectURL(res.data);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = resource.originalFileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-};
-
-
-
-
-
+        setDownloading(true);
+        try {
+            const res = await axios.get(
+                `${import.meta.env.VITE_BACKENDURL}/api/resources/download/${resource._id}`,
+                {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                    responseType: 'blob',
+                }
+            );
+            const url = window.URL.createObjectURL(res.data);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = resource.originalFileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error(err);
+            toast.error('Download failed. Check your connection and try again.');
+        } finally {
+            setDownloading(false);
+        }
+    };
 
     return (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-            {/* Post Header */}
-            <div className="px-4 py-3 flex items-center justify-between border-b border-gray-50">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                        {resource.createdBy && resource.createdBy.profilePicture ? (
-                            <img src={resource.createdBy.profilePicture} alt="" className="w-full h-full rounded-full object-cover" />
+        <article className="sheet flex flex-col">
+            <header className="px-5 pt-5 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-full border-2 border-pen text-pen flex items-center justify-center font-display font-bold text-sm shrink-0 overflow-hidden">
+                        {author?.profilePicture ? (
+                            <img src={author.profilePicture} alt="" className="w-full h-full object-cover" />
                         ) : (
-                            resource.createdBy ? resource.createdBy.name.charAt(0).toUpperCase() : <User size={16} />
+                            author ? author.name.charAt(0).toUpperCase() : '?'
                         )}
-                    </div>
-                    <div>
-                        <p className="font-semibold text-gray-900 text-sm leading-none">{resource.createdBy ? resource.createdBy.name : 'Unknown User'}</p>
-                        <p className="text-xs text-gray-500 mt-1">{new Date(resource.createdAt).toLocaleDateString()}</p>
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink truncate">{author ? author.name : 'Unknown student'}</p>
+                        <p className="text-xs text-ink-soft">{formatDate(resource.createdAt)}</p>
                     </div>
                 </div>
-                <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
-                    {resource.subject}
-                </span>
-            </div>
+                <span className="tag shrink-0">{resource.subject}</span>
+            </header>
 
-            {/* Post Body */}
-            <div className="p-4">
-                <h3 className="font-bold text-gray-900 mb-2">{resource.title}</h3>
-                <p className="text-gray-700 text-sm mb-4 leading-relaxed whitespace-pre-wrap">{resource.description}</p>
+            <div className="px-5 pt-4 pb-5 flex-1">
+                <h3 className="font-display font-semibold text-xl mb-1.5">{resource.title}</h3>
+                <p className="text-ink/85 text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{resource.description}</p>
 
-                {/* File Attachment Box */}
-                <div className="bg-blue-50/50 rounded-lg p-3 border border-blue-100 flex items-center gap-3 group hover:bg-blue-50 transition-colors">
-                    <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-red-500 shadow-sm border border-gray-100">
-                        <ExternalLink size={20} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                            {resource.originalFileName || 'PDF Document'}
-                        </p>
-                        <p className="text-xs text-blue-600">PDF Document</p>
-                    </div>
-            <button onClick={downloadFile} className="btn-primary">
-  Download PDF
-</button>
-
-
-
-
-
-
-
-
-                </div>
-            </div>
-
-            {/* Post Actions */}
-            <div className="px-4 py-3 border-t border-gray-50 flex items-center justify-between">
-                <div className="flex items-center gap-6">
-                    <button
-                        onClick={handleLike}
-                        className={`flex items-center gap-2 transition-colors group ${isLiked ? 'text-red-500' : 'text-gray-600 hover:text-red-500'}`}
-                    >
-                        <ThumbsUp className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />
-                        <span className="text-sm font-medium">
-                            {likes.length > 0 ? `${likes.length} Likes` : 'Like'}
-                        </span>
+                <div className="mt-4 flex items-center gap-3 rounded-md border border-dashed border-ink/25 bg-paper/60 p-3">
+                    <FileText className="w-8 h-8 text-redpen shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    <p className="flex-1 min-w-0 text-sm font-medium text-ink truncate" title={resource.originalFileName}>
+                        {resource.originalFileName || 'Untitled.pdf'}
+                    </p>
+                    <button onClick={downloadFile} disabled={downloading} className="btn-secondary py-1.5 px-3 text-sm shrink-0">
+                        {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        Download
                     </button>
                 </div>
+            </div>
+
+            <footer className="px-5 py-3 border-t border-line flex items-center justify-between">
+                <button
+                    onClick={handleLike}
+                    aria-pressed={!!isLiked}
+                    className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 -ml-2.5 text-sm font-medium transition-colors ${isLiked
+                        ? 'bg-marker text-ink'
+                        : 'text-ink-soft hover:text-ink hover:bg-ink/5'
+                        }`}
+                >
+                    <Lightbulb className={`w-4 h-4 ${isLiked ? 'fill-ink/15' : ''}`} />
+                    <span>Helpful{likes.length > 0 && <span className="tabular-nums"> ({likes.length})</span>}</span>
+                </button>
 
                 <button
                     onClick={handleSave}
-                    className={`text-gray-600 hover:text-gray-900 transition-colors ${isSaved ? 'text-blue-600' : ''}`}
+                    aria-pressed={isSaved}
+                    aria-label={isSaved ? 'Remove from saved' : 'Save'}
+                    title={isSaved ? 'Remove from saved' : 'Save'}
+                    className={`p-2 -mr-2 rounded-md transition-colors ${isSaved ? 'text-pen' : 'text-ink-soft hover:text-ink hover:bg-ink/5'}`}
                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" className={`w-6 h-6 ${isSaved ? 'fill-current' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                    </svg>
+                    <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-current' : ''}`} />
                 </button>
-            </div>
-        </div>
+            </footer>
+        </article>
     );
 };
 

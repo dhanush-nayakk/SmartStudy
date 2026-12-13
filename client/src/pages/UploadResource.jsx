@@ -2,6 +2,23 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { FileText, Upload } from 'lucide-react';
+
+const subjects = [
+    ['Computer Science', 'Computer Science'],
+    ['Web Development', 'Web Development'],
+    ['MERN Stack', 'MERN Stack'],
+    ['DevOps', 'DevOps'],
+    ['Python', 'Python'],
+    ['Java', 'Java'],
+    ['C++', 'C++'],
+    ['Machine Learning', 'Machine Learning (ML)'],
+    ['Deep Learning', 'Deep Learning (DL)'],
+    ['Cloud Computing', 'Cloud Computing'],
+    ['Other', 'Other'],
+];
+
+const MAX_BYTES = 10 * 1024 * 1024;
 
 const UploadResource = () => {
     const navigate = useNavigate();
@@ -9,17 +26,36 @@ const UploadResource = () => {
     const [description, setDescription] = useState('');
     const [subject, setSubject] = useState('');
     const [file, setFile] = useState(null);
-    const [loading, setLoading] = useState(false)
+    const [fileError, setFileError] = useState('');
+    const [dragging, setDragging] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const onFileChange = (e) => {
-        setFile(e.target.files[0]);
+    const pickFile = (f) => {
+        if (!f) return;
+        if (f.type !== 'application/pdf') {
+            setFile(null);
+            setFileError('That file isn’t a PDF. Export or print it to PDF, then choose it again.');
+            return;
+        }
+        if (f.size > MAX_BYTES) {
+            setFile(null);
+            setFileError('That PDF is over 10 MB. Compress it or split it into parts.');
+            return;
+        }
+        setFileError('');
+        setFile(f);
     };
 
-    const onSubmit = async e => {
+    const onDrop = (e) => {
         e.preventDefault();
+        setDragging(false);
+        pickFile(e.dataTransfer.files[0]);
+    };
 
+    const onSubmit = async (e) => {
+        e.preventDefault();
         if (!file) {
-            toast.error('Please select a PDF file');
+            setFileError('Choose a PDF to upload.');
             return;
         }
         setLoading(true);
@@ -32,133 +68,115 @@ const UploadResource = () => {
 
         try {
             await axios.post(`${import.meta.env.VITE_BACKENDURL}/api/resources`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
+                headers: { 'Content-Type': 'multipart/form-data' },
             });
-            toast.success('Resource uploaded successfully');
+            toast.success('Notes uploaded');
             navigate('/resources');
         } catch (err) {
             console.error(err);
-            toast.error('Failed to upload resource');
+            toast.error('Upload failed. Check your connection and try again.');
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="max-w-2xl mx-auto">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Upload Resource</h1>
+        <div className="max-w-2xl mx-auto pb-20">
+            <h1 className="page-title">Upload notes</h1>
+            <p className="page-lede mb-8">Share a PDF of your notes, slides or a past paper. It appears in everyone’s feed straight away.</p>
 
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <form onSubmit={onSubmit} className="space-y-6">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+            <form onSubmit={onSubmit} className="margin-sheet space-y-6">
+                <div>
+                    <label htmlFor="r-title" className="field-label">Title</label>
+                    <input
+                        id="r-title"
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        required
+                        className="field"
+                        placeholder="e.g. OS midterm: scheduling and paging summary"
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="r-desc" className="field-label">What’s in it</label>
+                    <textarea
+                        id="r-desc"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        required
+                        rows="4"
+                        className="field"
+                        placeholder="Which course and lectures it covers, and anything it leaves out."
+                    />
+                </div>
+
+                <div className="sm:w-1/2">
+                    <label htmlFor="r-subject" className="field-label">Subject</label>
+                    <select
+                        id="r-subject"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        required
+                        className="field"
+                    >
+                        <option value="">Choose a subject</option>
+                        {subjects.map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                        ))}
+                    </select>
+                </div>
+
+                <div>
+                    <span className="field-label" id="file-label">PDF file <span className="field-hint">up to 10 MB</span></span>
+                    <label
+                        htmlFor="file-upload"
+                        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={onDrop}
+                        className={`flex flex-col items-center justify-center gap-2 px-6 py-8 rounded-md border-2 border-dashed text-center cursor-pointer transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-pen focus-within:outline-offset-2
+                        ${dragging ? 'border-pen bg-pen/5' : fileError ? 'border-redpen/60 bg-redpen/[0.03]' : 'border-ink/25 bg-paper/50 hover:border-ink/50'}`}
+                    >
+                        {file ? (
+                            <>
+                                <FileText className="w-9 h-9 text-redpen" strokeWidth={1.5} aria-hidden="true" />
+                                <span className="font-semibold text-ink break-all">{file.name}</span>
+                                <span className="text-sm text-pen underline underline-offset-4">Choose a different file</span>
+                            </>
+                        ) : (
+                            <>
+                                <Upload className="w-8 h-8 text-ink-soft" strokeWidth={1.5} aria-hidden="true" />
+                                <span className="text-ink">
+                                    <span className="font-semibold text-pen underline underline-offset-4">Choose a PDF</span> or drop it here
+                                </span>
+                            </>
+                        )}
                         <input
-                            type="text"
-                            name="title"
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                            placeholder="e.g., Calculus 101 Notes"
+                            id="file-upload"
+                            name="file"
+                            type="file"
+                            className="sr-only"
+                            accept="application/pdf"
+                            aria-labelledby="file-label"
+                            aria-describedby={fileError ? 'file-error' : undefined}
+                            onChange={(e) => pickFile(e.target.files[0])}
                         />
-                    </div>
+                    </label>
+                    {fileError && (
+                        <p id="file-error" role="alert" className="mt-2 text-sm font-medium text-redpen">{fileError}</p>
+                    )}
+                </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                        <textarea
-                            name="description"
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            required
-                            rows="4"
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                            placeholder="Describe what this resource covers..."
-                        ></textarea>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-                            <select
-                                name="subject"
-                                value={subject}
-                                onChange={(e) => setSubject(e.target.value)}
-                                required
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                            >
-                                <option value="">Select Subject</option>
-                                <option value="Computer Science">Computer Science</option>
-                                <option value="Web Development">Web Development</option>
-                                <option value="MERN Stack">MERN Stack</option>
-                                <option value="DevOps">DevOps</option>
-                                <option value="Python">Python</option>
-                                <option value="Java">Java</option>
-                                <option value="C++">C++</option>
-                                <option value="Machine Learning">Machine Learning (ML)</option>
-                                <option value="Deep Learning">Deep Learning (DL)</option>
-                                <option value="Cloud Computing">Cloud Computing</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">PDF File</label>
-                        <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
-                            <div className="space-y-1 text-center">
-                                <svg
-                                    className="mx-auto h-12 w-12 text-gray-400"
-                                    stroke="currentColor"
-                                    fill="none"
-                                    viewBox="0 0 48 48"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                                        strokeWidth={2}
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                                <div className="flex text-sm text-gray-600">
-                                    <label
-                                        htmlFor="file-upload"
-                                        className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary"
-                                    >
-                                        <span>Upload a file</span>
-                                        <input id="file-upload" name="file" type="file" className="sr-only" accept="application/pdf" onChange={onFileChange} />
-                                    </label>
-                                    <p className="pl-1">or drag and drop</p>
-                                </div>
-                                <p className="text-xs text-gray-500">PDF up to 10MB</p>
-                                {file && <p className="text-sm text-green-600 font-semibold mt-2">Selected: {file.name}</p>}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-4">
-                        <button
-                            type="button"
-                            onClick={() => navigate('/resources')}
-                            className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className={`px-5 py-2 rounded-lg text-white transition 
-        ${loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}
-    `}
-                        >
-                            {loading ? 'Uploading...' : 'Upload Resource'}
-                        </button>
-
-                    </div>
-                </form>
-            </div>
+                <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" onClick={() => navigate('/resources')} className="btn-quiet">
+                        Cancel
+                    </button>
+                    <button type="submit" disabled={loading} className="btn-primary">
+                        {loading ? 'Uploading…' : 'Upload notes'}
+                    </button>
+                </div>
+            </form>
         </div>
     );
 };

@@ -1,139 +1,147 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Users, Award, ArrowRight } from 'lucide-react';
+import { FileText, Lightbulb } from 'lucide-react';
+import Logo from '../components/Logo';
+import AnswerCount from '../components/AnswerCount';
+
+// Illustrative sheets for the hero: what the feed actually looks like.
+const Handout = ({ subject, title, file, helpful, author, style }) => (
+    <div className="desk-sheet sheet shadow-lifted p-5 w-full max-w-[22rem]" style={style}>
+        <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-ink-soft">{author}</span>
+            <span className="tag">{subject}</span>
+        </div>
+        <p className="font-display font-semibold text-lg leading-snug mt-3">{title}</p>
+        <div className="mt-3 flex items-center gap-2.5 rounded-md border border-dashed border-ink/25 bg-paper/60 px-3 py-2">
+            <FileText className="w-5 h-5 text-redpen shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span className="text-sm truncate">{file}</span>
+        </div>
+        <span className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-marker px-2 py-1 text-sm font-medium">
+            <Lightbulb className="w-4 h-4" aria-hidden="true" />
+            Helpful ({helpful})
+        </span>
+    </div>
+);
+
+const uses = [
+    {
+        title: 'Share what you wrote',
+        body: 'Upload a PDF of your notes, slides or a past paper and file it under its subject. It shows up in everyone’s feed straight away.',
+    },
+    {
+        title: 'Ask before the exam',
+        body: 'Post the thing you’re stuck on to the discussion board. Classmates who’ve worked it out answer underneath.',
+    },
+    {
+        title: 'Keep what helped',
+        body: 'Bookmark the notes that made it click. Your Saved list is there the night before the exam.',
+    },
+];
+
+const subjects = ['Computer Science', 'Web Development', 'MERN Stack', 'DevOps', 'Python', 'Java', 'C++', 'Machine Learning', 'Deep Learning', 'Cloud Computing'];
 
 const LandingPage = () => {
     return (
-        <div className="min-h-screen bg-white flex flex-col">
-            {/* Navbar */}
-            <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="min-h-screen grid-paper flex flex-col">
+            <nav className="bg-sheet/90 backdrop-blur border-b border-line sticky top-0 z-50">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                    <Link to="/" aria-label="SmartStudy home"><Logo /></Link>
                     <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
-                            S
-                        </div>
-                        <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                            SmartStudy
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Link to="/login" className="text-gray-600 hover:text-gray-900 font-medium px-4 py-2">
-                            Log In
-                        </Link>
-                        <Link to="/register" className="btn-primary">
-                            Get Started
-                        </Link>
+                        <Link to="/login" className="btn-quiet">Log in</Link>
+                        <Link to="/register" className="btn-primary hidden sm:inline-flex">Create account</Link>
                     </div>
                 </div>
             </nav>
 
-            {/* Hero Section */}
-            <header className="relative pt-20 pb-32 overflow-hidden">
-                <div className="absolute inset-0 z-0">
-                    <div className="absolute top-0 right-0 w-1/2 h-full bg-blue-50/50 rounded-bl-[100px]"></div>
-                    <div className="absolute bottom-0 left-0 w-1/3 h-1/2 bg-indigo-50/50 rounded-tr-[100px]"></div>
+            <header className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-14 pb-20 lg:pt-24 lg:pb-28 grid lg:grid-cols-[1.1fr_1fr] gap-14 lg:gap-10 items-center">
+                <div>
+                    <h1 className="font-display font-bold text-ink text-[2.75rem] sm:text-[3.5rem] lg:text-[4.25rem] leading-[1.02] tracking-[-0.01em] max-w-[13ch]">
+                        Lecture notes, shared by the people in the lecture.
+                    </h1>
+                    <p className="mt-6 text-lg text-ink/85 max-w-[34rem] leading-relaxed">
+                        SmartStudy is where students upload the notes they took, find the ones they missed, and ask the class when something doesn’t make sense.
+                    </p>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                        <Link to="/register" className="btn-primary px-5 py-2.5 text-base">Create a free account</Link>
+                        <Link to="/login" className="btn-secondary px-5 py-2.5 text-base">Log in</Link>
+                    </div>
                 </div>
 
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-                    <h1 className="text-5xl md:text-6xl font-extrabold text-gray-900 mb-6 tracking-tight">
-                        Master Your Studies <br />
-                        <span className="text-blue-600">Together.</span>
-                    </h1>
-                    <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-10">
-                        Join the ultimate social learning platform. Share resources, discuss complex topics, and track your academic journey with peers from around the world.
-                    </p>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link to="/login" className="btn-primary px-8 py-3 text-lg flex items-center gap-2">
-                            Start Learning Now
-                            <ArrowRight className="w-5 h-5" />
-                        </Link>
+                {/* The desk */}
+                <div className="relative flex flex-col items-center gap-5 lg:block lg:h-[30rem]" aria-hidden="true">
+                    <div className="lg:absolute lg:top-0 lg:left-0 w-full max-w-[22rem]">
+                        <Handout
+                            author="Aarav M."
+                            subject="Machine Learning"
+                            title="Backprop, worked through by hand"
+                            file="ml-week6-backprop.pdf"
+                            helpful={42}
+                            style={{ '--tilt': '-3deg', '--from-x': '-12px', '--delay': '150ms' }}
+                        />
+                    </div>
 
+                    <div
+                        className="desk-sheet sheet shadow-lifted w-full max-w-[20rem] p-5 flex gap-4 lg:absolute lg:top-[9.5rem] lg:right-0 z-10"
+                        style={{ '--tilt': '2.5deg', '--from-x': '14px', '--delay': '420ms' }}
+                    >
+                        <AnswerCount count={4} />
+                        <div>
+                            <p className="font-display font-semibold text-lg leading-snug">Why does my useEffect run twice in dev?</p>
+                            <p className="mt-2 text-sm text-ink-soft">Asked by Mei L.</p>
+                        </div>
+                    </div>
+
+                    <div className="lg:absolute lg:bottom-0 lg:left-10 w-full max-w-[22rem]">
+                        <Handout
+                            author="Daniel O."
+                            subject="Computer Science"
+                            title="OS midterm: scheduling and paging summary"
+                            file="os-midterm-summary.pdf"
+                            helpful={31}
+                            style={{ '--tilt': '-0.75deg', '--from-x': '-8px', '--delay': '690ms' }}
+                        />
                     </div>
                 </div>
             </header>
 
-            {/* Features Section */}
-            <section className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-16">
-                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Everything you need to excel</h2>
-                        <p className="text-gray-500 max-w-xl mx-auto">
-                            We provide the tools you need to collaborate, share, and succeed in your academic pursuits.
+            <section className="bg-sheet border-y border-line" aria-labelledby="uses-heading">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-20 grid lg:grid-cols-[1fr_2fr] gap-10 lg:gap-16">
+                    <div>
+                        <h2 id="uses-heading" className="font-display font-bold text-[2rem] leading-tight max-w-[14ch]">
+                            How classmates use it
+                        </h2>
+                        <p className="mt-4 text-ink-soft max-w-sm">
+                            Notes are filed by subject: {subjects.join(', ')}.
                         </p>
                     </div>
-
-                    <div className="grid md:grid-cols-3 gap-8">
-                        {/* Feature 1 */}
-                        <div className="p-8 rounded-2xl bg-gray-50 border border-gray-100 hover:shadow-lg transition-shadow">
-                            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-6">
-                                <BookOpen className="w-6 h-6" />
+                    <dl className="relative border-t border-line">
+                        <span className="absolute top-0 bottom-0 left-0 w-[2px] bg-redpen/75 hidden sm:block" aria-hidden="true" />
+                        {uses.map((u) => (
+                            <div key={u.title} className="grid sm:grid-cols-[13rem_1fr] gap-2 sm:gap-8 py-6 sm:pl-6 border-b border-line">
+                                <dt className="font-display font-semibold text-xl">{u.title}</dt>
+                                <dd className="text-ink/85 leading-relaxed max-w-prose">{u.body}</dd>
                             </div>
-                            <h3 className="text-xl font-bold text-gray-900 mb-3">Resource Sharing</h3>
-                            <p className="text-gray-600">
-                                Upload and discover high-quality study materials, notes, and PDFs shared by the community.
-                            </p>
-                        </div>
-
-                        {/* Feature 2 */}
-                        <div className="p-8 rounded-2xl bg-gray-50 border border-gray-100 hover:shadow-lg transition-shadow">
-                            <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 mb-6">
-                                <Users className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-xl font-bold text-gray-900 mb-3">Community Discussions</h3>
-                            <p className="text-gray-600">
-                                Ask questions, provide answers, and engage in meaningful discussions with fellow students.
-                            </p>
-                        </div>
-
-                        {/* Feature 3 */}
-                        <div className="p-8 rounded-2xl bg-gray-50 border border-gray-100 hover:shadow-lg transition-shadow">
-                            <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 mb-6">
-                                <Award className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-xl font-bold text-gray-900 mb-3">Profile & Portfolio</h3>
-                            <p className="text-gray-600">
-                                Showcase your academic achievements, bio, and contributions on your personal profile.
-                            </p>
-                        </div>
-                    </div>
+                        ))}
+                    </dl>
                 </div>
             </section>
 
-            {/* Footer */}
-            <footer className="bg-gray-900 text-white py-12 mt-auto">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid md:grid-cols-4 gap-8 mb-8">
-                        <div className="col-span-1 md:col-span-2">
-                            <div className="flex items-center gap-2 mb-4">
-                                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
-                                    S
-                                </div>
-                                <span className="text-xl font-bold">SmartStudy</span>
-                            </div>
-                            <p className="text-gray-400 max-w-xs">
-                                Empowering students worldwide to achieve their academic goals through collaboration.
-                            </p>
-                        </div>
-                        <div>
-                            <h4 className="font-bold mb-4">Platform</h4>
-                            <ul className="space-y-2 text-gray-400">
-                                <li><Link to="/resources" className="hover:text-white">Resources</Link></li>
-                                <li><Link to="/discussions" className="hover:text-white">Discussions</Link></li>
-                                <li><Link to="/login" className="hover:text-white">Login</Link></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 className="font-bold mb-4">Legal</h4>
-                            <ul className="space-y-2 text-gray-400">
-                                <li><a href="#" className="hover:text-white">Privacy Policy</a></li>
-                                <li><a href="#" className="hover:text-white">Terms of Service</a></li>
-                                <li><a href="#" className="hover:text-white">Cookie Policy</a></li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div className="border-t border-gray-800 pt-8 text-center text-gray-500 text-sm">
-                        &copy; {new Date().getFullYear()} SmartStudy. All rights reserved.
-                    </div>
+            <section className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-16 lg:py-20 flex flex-wrap items-center justify-between gap-6">
+                <p className="font-display font-semibold text-2xl sm:text-[1.75rem] max-w-[28ch] leading-snug">
+                    Someone in your class already has the notes you need.
+                </p>
+                <Link to="/register" className="btn-primary px-5 py-2.5 text-base">Create a free account</Link>
+            </section>
+
+            <footer className="mt-auto bg-sheet border-t border-line">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-ink-soft">
+                    <Logo />
+                    <ul className="flex flex-wrap gap-6">
+                        <li><Link to="/resources" className="hover:text-ink">Library</Link></li>
+                        <li><Link to="/discussions" className="hover:text-ink">Discussions</Link></li>
+                        <li><Link to="/login" className="hover:text-ink">Log in</Link></li>
+                    </ul>
+                    <p>&copy; {new Date().getFullYear()} SmartStudy</p>
                 </div>
             </footer>
         </div>

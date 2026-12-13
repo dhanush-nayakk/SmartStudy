@@ -2,15 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-background text-gray-900 font-sans antialiased;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display text-ink;
+    line-height: 1.15;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.pen.DEFAULT');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: theme('colors.marker');
+    color: theme('colors.ink.DEFAULT');
+  }
 }
 
 @layer components {
-  .btn-primary {
-    @apply bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors shadow-sm;
+  /* Quad-ruled engineering paper */
+  .grid-paper {
+    background-color: theme('colors.paper');
+    background-image:
+      linear-gradient(theme('colors.grid') 1px, transparent 1px),
+      linear-gradient(90deg, theme('colors.grid') 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
   }
-  .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-4;
+
+  /* A loose sheet: handouts, panels */
+  .sheet {
+    @apply bg-sheet border border-line rounded-paper shadow-sheet;
+  }
+
+  /* A writing surface: sheet with a red margin line (forms) */
+  .margin-sheet {
+    @apply sheet relative py-6 pr-5 pl-10 sm:py-8 sm:pr-8 sm:pl-14;
+  }
+  .margin-sheet::before {
+    content: '';
+    @apply absolute top-0 bottom-0 left-6 sm:left-8 w-[2px] bg-redpen/75;
+  }
+
+  .page-title {
+    @apply font-display font-bold text-[2rem] leading-tight text-ink;
+  }
+  .page-lede {
+    @apply mt-1 text-ink-soft max-w-prose;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-semibold text-[0.9375rem] leading-6 transition-colors disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-pen text-white hover:bg-pen-dark disabled:bg-ink-soft/60;
+  }
+  .btn-secondary {
+    @apply btn bg-sheet text-ink border border-ink/25 hover:border-ink/60;
+  }
+  .btn-quiet {
+    @apply btn text-ink-soft hover:text-ink hover:bg-ink/5;
+  }
+
+  .field-label {
+    @apply block text-sm font-semibold text-ink mb-1.5;
+  }
+  .field-hint {
+    @apply text-sm text-ink-soft font-normal;
+  }
+  .field {
+    @apply block w-full bg-white border border-line rounded-md px-3 py-2 text-ink placeholder:text-ink-soft/70 outline-none transition-shadow focus:border-pen focus:ring-2 focus:ring-pen/20 disabled:bg-paper disabled:text-ink-soft;
+  }
+
+  /* Highlighter swipe */
+  .marker {
+    background-image: linear-gradient(
+      100deg,
+      transparent 0.2em,
+      theme('colors.marker') 0.35em,
+      theme('colors.marker') calc(100% - 0.35em),
+      transparent calc(100% - 0.2em)
+    );
+  }
+
+  .tag {
+    @apply inline-flex items-center px-2 py-0.5 rounded-sm text-sm font-medium text-pen bg-pen/[0.07] border border-pen/20;
+  }
+
+  .status-text {
+    @apply py-16 text-center text-ink-soft;
+  }
+}
+
+/* Landing: sheets dropped onto the desk, one after another */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), -28px) rotate(calc(var(--tilt, 0deg) * 3));
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(var(--tilt, 0deg));
+  }
+}
+
+.desk-sheet {
+  transform: rotate(var(--tilt, 0deg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desk-sheet {
+    animation: settle 620ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+    animation-delay: var(--delay, 0ms);
   }
 }

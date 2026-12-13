@@ -2,180 +2,141 @@ import React, { useState, useContext, useEffect } from 'react';
 import AuthContext from '../context/AuthContext';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { User, Mail, Book, AlignLeft, Save, Edit2 } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 
 const Profile = () => {
     const { user, loadUser } = useContext(AuthContext);
     const [isEditing, setIsEditing] = useState(false);
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        bio: '',
-        major: ''
-    });
+    const [saving, setSaving] = useState(false);
+    const [formData, setFormData] = useState({ name: '', email: '', bio: '', major: '' });
 
-    useEffect(() => {
+    const resetForm = () => {
         if (user) {
             setFormData({
                 name: user.name || '',
                 email: user.email || '',
                 bio: user.bio || '',
-                major: user.major || ''
+                major: user.major || '',
             });
-        }
-    }, [user]);
-
-    const { name, email, bio, major } = formData;
-
-    const onChange = e => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-    const onSubmit = async e => {
-        e.preventDefault();
-        try {
-            const config = {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            };
-            const res = await axios.put(`${import.meta.env.VITE_BACKENDURL}/api/auth/profile`, { name, bio, major }, config);
-
-            // Reload user data to update context
-            loadUser;
-
-            toast.success('Profile updated successfully');
-            setIsEditing(false);
-        } catch (err) {
-            console.error(err);
-            const errMsg = err.response?.data?.msg || 'Failed to update profile';
-            toast.error(errMsg);
         }
     };
 
+    useEffect(resetForm, [user]);
+
+    const { name, email, bio, major } = formData;
+    const onChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+
+    const onSubmit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+            await axios.put(
+                `${import.meta.env.VITE_BACKENDURL}/api/auth/profile`,
+                { name, bio, major },
+                { headers: { 'Content-Type': 'application/json' } }
+            );
+            await loadUser();
+            toast.success('Profile saved');
+            setIsEditing(false);
+        } catch (err) {
+            console.error(err);
+            toast.error(err.response?.data?.msg || 'Couldn’t save your profile. Try again in a moment.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const cancelEdit = () => {
+        resetForm();
+        setIsEditing(false);
+    };
+
     return (
-        <div className="max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">My Profile</h1>
-
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="h-32 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
-                <div className="px-8 pb-8">
-                    <div className="relative flex justify-between items-end -mt-12 mb-6">
-                        <div className="p-1 bg-white rounded-full">
-                            <div className="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center text-primary text-3xl font-bold border-4 border-white">
-                                {name ? name.charAt(0).toUpperCase() : <User />}
-                            </div>
-                        </div>
-                        <button
-                            onClick={() => setIsEditing(!isEditing)}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${isEditing
-                                ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                : 'btn-primary'
-                                }`}
-                        >
-                            {isEditing ? 'Cancel' : (
-                                <>
-                                    <Edit2 className="w-4 h-4" />
-                                    Edit Profile
-                                </>
-                            )}
-                        </button>
+        <div className="max-w-3xl mx-auto pb-20">
+            <div className="sheet px-6 py-7 sm:px-8 sm:py-8">
+                <div className="flex flex-wrap items-center gap-5">
+                    <span className="w-20 h-20 rounded-full border-[3px] border-pen text-pen flex items-center justify-center font-display font-bold text-4xl shrink-0">
+                        {name ? name.charAt(0).toUpperCase() : '?'}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                        <h1 className="page-title truncate">{user?.name || 'Your profile'}</h1>
+                        <p className="text-ink-soft">{user?.major || 'No major added yet'}</p>
                     </div>
-
-                    {isEditing ? (
-                        <form onSubmit={onSubmit} className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <User className="h-5 w-5 text-gray-400" />
-                                        </div>
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            value={name}
-                                            onChange={onChange}
-                                            className="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email (Cannot be changed)</label>
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <Mail className="h-5 w-5 text-gray-400" />
-                                        </div>
-                                        <input
-                                            type="email"
-                                            value={email}
-                                            disabled
-                                            className="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Major / Field of Study</label>
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <Book className="h-5 w-5 text-gray-400" />
-                                        </div>
-                                        <input
-                                            type="text"
-                                            name="major"
-                                            value={major}
-                                            onChange={onChange}
-                                            placeholder="e.g. Computer Science"
-                                            className="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="md:col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-                                    <div className="relative">
-                                        <div className="absolute top-3 left-3 pointer-events-none">
-                                            <AlignLeft className="h-5 w-5 text-gray-400" />
-                                        </div>
-                                        <textarea
-                                            name="bio"
-                                            value={bio}
-                                            onChange={onChange}
-                                            rows="4"
-                                            placeholder="Tell us about yourself..."
-                                            className="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                                        ></textarea>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                <button type="submit" className="flex items-center gap-2 btn-primary">
-                                    <Save className="w-4 h-4" />
-                                    Save Changes
-                                </button>
-                            </div>
-                        </form>
-                    ) : (
-                        <div className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Full Name</h3>
-                                    <p className="mt-1 text-lg text-gray-900">{name}</p>
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Email</h3>
-                                    <p className="mt-1 text-lg text-gray-900">{email}</p>
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Major</h3>
-                                    <p className="mt-1 text-lg text-gray-900">{major || 'Not specified'}</p>
-                                </div>
-                            </div>
-                            <div>
-                                <h3 className="text-sm font-medium text-gray-500">Bio</h3>
-                                <p className="mt-1 text-gray-900 whitespace-pre-wrap">{bio || 'No bio yet.'}</p>
-                            </div>
-                        </div>
+                    {!isEditing && (
+                        <button onClick={() => setIsEditing(true)} className="btn-secondary">
+                            <Pencil className="w-4 h-4" />
+                            Edit profile
+                        </button>
                     )}
                 </div>
+
+                {!isEditing && (
+                    <dl className="mt-8 pt-6 border-t border-line grid gap-6 sm:grid-cols-2">
+                        <div>
+                            <dt className="text-sm text-ink-soft">Email</dt>
+                            <dd className="mt-0.5 font-medium break-all">{email}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-sm text-ink-soft">Major</dt>
+                            <dd className="mt-0.5 font-medium">{major || 'Not added'}</dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                            <dt className="text-sm text-ink-soft">Bio</dt>
+                            <dd className="mt-0.5 whitespace-pre-wrap max-w-prose">
+                                {bio || <span className="text-ink-soft">Tell classmates what you study and what you can help with. Use Edit profile to add a bio.</span>}
+                            </dd>
+                        </div>
+                    </dl>
+                )}
             </div>
+
+            {isEditing && (
+                <form onSubmit={onSubmit} className="margin-sheet mt-6 space-y-6">
+                    <h2 className="font-display font-bold text-2xl">Edit profile</h2>
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="p-name" className="field-label">Name</label>
+                            <input id="p-name" type="text" name="name" value={name} onChange={onChange} required className="field" />
+                        </div>
+                        <div>
+                            <label htmlFor="p-major" className="field-label">Major</label>
+                            <input
+                                id="p-major"
+                                type="text"
+                                name="major"
+                                value={major}
+                                onChange={onChange}
+                                placeholder="e.g. Computer Science"
+                                className="field"
+                            />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <label htmlFor="p-email" className="field-label">
+                                Email <span className="field-hint">can’t be changed</span>
+                            </label>
+                            <input id="p-email" type="email" value={email} disabled className="field cursor-not-allowed" />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <label htmlFor="p-bio" className="field-label">Bio</label>
+                            <textarea
+                                id="p-bio"
+                                name="bio"
+                                value={bio}
+                                onChange={onChange}
+                                rows="4"
+                                placeholder="Year, courses you’re taking, topics you can help with."
+                                className="field"
+                            />
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-3">
+                        <button type="button" onClick={cancelEdit} className="btn-quiet">Cancel</button>
+                        <button type="submit" disabled={saving} className="btn-primary">
+                            {saving ? 'Saving…' : 'Save profile'}
+                        </button>
+                    </div>
+                </form>
+            )}
         </div>
     );
 };
